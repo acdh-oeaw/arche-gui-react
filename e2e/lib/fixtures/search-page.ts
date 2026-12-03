@@ -13,9 +13,13 @@ export class SearchPage {
 	readonly title: Locator;
 	/** Search field on the results page itself, not the one in the footer. */
 	readonly searchInput: Locator;
-	/** One heading per matching static content page. */
+	/** The example questions below the search field, each a link to its search. */
+	readonly exampleLinks: Locator;
+	/** One card per matching passage, headed by the title of its page. */
+	readonly results: Locator;
+	/** The page title of each result, linking to the passage's section of the page. */
 	readonly resultLinks: Locator;
-	/** Highlighted occurrences of the query within the snippets. */
+	/** Literal occurrences of the query, only marked in the results of the word search. */
 	readonly highlights: Locator;
 
 	constructor(page: Page, locale: IntlLocale = defaultLocale, i18n: I18n) {
@@ -24,9 +28,15 @@ export class SearchPage {
 		this.i18n = i18n;
 		this.url = getPathname({ href: { pathname: "/search" }, locale });
 		this.mainContent = page.getByRole("main");
-		this.title = page.getByRole("heading", { level: 1 });
+		this.title = this.mainContent.getByRole("heading", { level: 1 });
 		this.searchInput = this.mainContent.getByRole("searchbox");
-		this.resultLinks = this.mainContent.getByRole("heading", { level: 2 }).getByRole("link");
+		this.exampleLinks = this.mainContent
+			.getByRole("list", { name: i18n.t("StaticContentAssistant.examples-label") })
+			.getByRole("link");
+		this.results = this.mainContent.getByRole("listitem").filter({
+			has: page.getByRole("heading", { level: 2 }),
+		});
+		this.resultLinks = this.results.getByRole("heading", { level: 2 }).getByRole("link");
 		this.highlights = this.mainContent.locator("mark");
 	}
 

@@ -1,7 +1,12 @@
 import { getFooterSearchForm } from "@/e2e/lib/fixtures/search-page";
 import { getPathname } from "@/e2e/lib/get-pathname";
 import { expect, test } from "@/e2e/lib/test";
-import { locales } from "@/lib/i18n/locales";
+import { type IntlLocale, locales } from "@/lib/i18n/locales";
+
+/**
+ * These tests need the static content pages and their semantic search index on disk, i.e. a run of
+ * `/api/static-content` before (see `lib/api/StaticContentSemanticSearch.ts`).
+ */
 
 /** Appears on 13 of 14 static content pages in both languages. */
 const commonTerm = "arche";
@@ -9,14 +14,23 @@ const commonTerm = "arche";
 /** Matches nothing, in any language. */
 const unknownTerm = "zzqqxx";
 
+/** Questions the semantic search answers with the passages about the (free) deposition costs. */
+const costQuestions: Record<IntlLocale, { question: string; answer: string }> = {
+	"en-GB": { question: "How much does it cost to deposit data?", answer: "free of charge" },
+	"de-AT": { question: "Was kostet die Archivierung meiner Daten?", answer: "kostenlos" },
+};
+
+/** Questions unrelated to arche, which the semantic search must not answer with anything. */
+const offTopicQuestions: Record<IntlLocale, string> = {
+	"en-GB": "best pizza in Vienna",
+	"de-AT": "Bestes Schnitzel in Wien",
+};
+
 /**
- * Terms which only occur in one language's static content, used to assert that the search reads
- * the pages of the current locale rather than always the english ones.
+ * Only occurs in the bibliography of the preservation policy, which the semantic index leaves out -
+ * so only the word search finds it, which then marks the literal match.
  */
-const exclusiveTerms = {
-	"en-GB": "deposition agreement",
-	"de-AT": "nutzungsbedingungen",
-} as const;
+const wordSearchTerm = "11.11.2020";
 
 test.describe("search page", () => {
 	test("should have document title", async ({ createSearchPage }) => {
@@ -30,27 +44,102 @@ test.describe("search page", () => {
 		}
 	});
 
+	test("should have a title and an introduction", async ({ createSearchPage }) => {
+		for (const locale of locales) {
+			const { i18n, searchPage } = await createSearchPage(locale);
+			await searchPage.goto();
+
+			await expect(searchPage.title).toHaveText(i18n.t("SearchPage.title"));
+			await expect(searchPage.mainContent).toContainText(i18n.t("StaticContentAssistant.intro"));
+		}
+	});
+
 	test("should prompt for a search term when the query is empty", async ({ createSearchPage }) => {
 		for (const locale of locales) {
 			const { i18n, searchPage } = await createSearchPage(locale);
 			await searchPage.goto();
 
 			await expect(searchPage.mainContent).toContainText(i18n.t("SearchPage.empty-query"));
-			await expect(searchPage.resultLinks).toHaveCount(0);
+			await expect(searchPage.results).toHaveCount(0);
 		}
 	});
 
-	test("should find matches in the static content and highlight them", async ({
-		createSearchPage,
-	}) => {
+	test("should offer the example questions as searches", async ({ createSearchPage }) => {
+		for (const locale of locales) {
+			const { i18n, searchPage } = await createSearchPage(locale);
+			await searchPage.goto();
+
+			const examples = [
+				i18n.t("StaticContentAssistant.example-1"),
+				i18n.t("StaticContentAssistant.example-2"),
+				i18n.t("StaticContentAssistant.example-3"),
+			];
+			await expect(searchPage.exampleLinks).toHaveText(examples);
+
+			for (const [index, example] of examples.entries()) {
+				await expect(searchPage.exampleLinks.nth(index)).toHaveAttribute(
+					"href",
+					`${searchPage.url}?${String(new URLSearchParams({ q: example }))}`,
+				);
+			}
+
+			await searchPage.exampleLinks.first().click();
+			await expect(searchPage.searchInput).toHaveValue(examples[0]!);
+			await expect(searchPage.results.first()).toBeVisible();
+		}
+	});
+
+	test("should find passages by meaning", async ({ createSearchPage }) => {
+		for (const locale of locales) {
+			const { i18n, searchPage } = await createSearchPage(locale);
+			const { question, answer } = costQuestions[locale];
+			await searchPage.goto(question);
+
+			await expect(searchPage.results.first()).toContainText(answer);
+			await expect(searchPage.mainContent).toContainText(
+				i18n.t("SearchPage.results-count", {
+					count: await searchPage.results.count(),
+					query: question,
+				}),
+			);
+			/** Marks are only used for the literal matches of the word search. */
+			await expect(searchPage.highlights).toHaveCount(0);
+		}
+	});
+
+	test("should link to the section of the matching page", async ({ createSearchPage }) => {
 		for (const locale of locales) {
 			const { searchPage } = await createSearchPage(locale);
-			await searchPage.goto(commonTerm);
+			await searchPage.goto(costQuestions[locale].question);
 
+			const pagesAboutCosts = ["/deposition-process", "/faq"].map((pathname) => {
+				return getPathname({ href: { pathname }, locale });
+			});
+			const href = await searchPage.resultLinks.first().getAttribute("href");
+			const [pathname, section] = (href ?? "").split("#");
+
+			expect(pagesAboutCosts).toContain(pathname);
+			expect(section).toBeTruthy();
+
+			/* A request is enough to check the page exists, rendering it fully is slow in development. */
+			const response = await searchPage.page.request.get(pathname!);
+			expect(response.status()).toBe(200);
+		}
+	});
+
+	test("should answer from the pages of the current locale", async ({ createSearchPage }) => {
+		for (const locale of locales) {
+			const { i18n, searchPage } = await createSearchPage(locale);
+			await searchPage.goto(costQuestions[locale].question);
+
+			const pageTitles = Object.values(i18n.messages.StaticPages.items).map((item) => {
+				return item.title;
+			});
 			await expect(searchPage.resultLinks.first()).toBeVisible();
 
-			/** Highlights keep the original casing of the content, the match is case-insensitive. */
-			await expect(searchPage.highlights.first()).toHaveText(new RegExp(`^${commonTerm}$`, "i"));
+			for (const title of await searchPage.resultLinks.allTextContents()) {
+				expect(pageTitles).toContain(title);
+			}
 		}
 	});
 
@@ -69,26 +158,33 @@ test.describe("search page", () => {
 			await expect(searchPage.mainContent).toContainText(
 				i18n.t("SearchPage.no-results", { query: unknownTerm }),
 			);
-			await expect(searchPage.resultLinks).toHaveCount(0);
+			await expect(searchPage.results).toHaveCount(0);
 		}
 	});
 
-	test("should search the static content of the current locale", async ({ createSearchPage }) => {
+	test("should not answer questions unrelated to arche", async ({ createSearchPage }) => {
 		for (const locale of locales) {
 			const { i18n, searchPage } = await createSearchPage(locale);
+			const question = offTopicQuestions[locale];
+			await searchPage.goto(question);
 
-			const ownTerm = exclusiveTerms[locale];
-			await searchPage.goto(ownTerm);
-			await expect(searchPage.resultLinks.first()).toBeVisible();
-
-			const otherLocale = locales.find((candidate) => {
-				return candidate !== locale;
-			})!;
-			const foreignTerm = exclusiveTerms[otherLocale];
-			await searchPage.goto(foreignTerm);
 			await expect(searchPage.mainContent).toContainText(
-				i18n.t("SearchPage.no-results", { query: foreignTerm }),
+				i18n.t("SearchPage.no-results", { query: question }),
 			);
+			await expect(searchPage.results).toHaveCount(0);
+		}
+	});
+
+	test("should fall back to the word search and mark the literal matches", async ({
+		createSearchPage,
+	}) => {
+		for (const locale of locales) {
+			const { i18n, searchPage } = await createSearchPage(locale);
+			await searchPage.goto(wordSearchTerm);
+
+			await expect(searchPage.mainContent).toContainText(i18n.t("SearchPage.text-search-notice"));
+			await expect(searchPage.results.first()).toBeVisible();
+			await expect(searchPage.highlights.first()).toHaveText(wordSearchTerm);
 		}
 	});
 });
