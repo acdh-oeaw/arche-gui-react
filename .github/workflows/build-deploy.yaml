@@ -19,9 +19,12 @@ jobs:
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             ENVIRONMENT="production"
             APP_NAME_SUFFIX=""
-          elif [ "${{ github.ref }}" = "refs/heads/develop" ]; then
+          elif [ "${{ github.ref }}" = "refs/heads/dev" ]; then
             ENVIRONMENT="dev"
             APP_NAME_SUFFIX="-dev"
+          elif [ "${{ github.ref }}" = "refs/heads/curation" ]; then
+            ENVIRONMENT="curation"
+            APP_NAME_SUFFIX="-curation"
           elif [ "${{github.event_name}}" = "pull_request" ]; then
             ENVIRONMENT="pr/${{ github.event.pull_request.number }}"
             APP_NAME_SUFFIX="-pr-${{ github.event.pull_request.number }}"
