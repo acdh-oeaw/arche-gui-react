@@ -137,8 +137,11 @@ export async function getDiscoveryFacets(lang: string): Promise<Array<Facet>> {
 	}
 }
 
-/* The example queries of the "Explore a topic" block. Optional: an empty list hides the block. */
-export async function getDiscoveryExamples(): Promise<Array<DiscoveryExample>> {
+/*
+ * The example queries of the "Explore a topic" block, only those in the language of the page (the
+ * API sends every language and ignores a lang parameter). Optional: an empty list hides the block.
+ */
+export async function getDiscoveryExamples(lang: string): Promise<Array<DiscoveryExample>> {
 	try {
 		const res = await fetch(createDiscoveryUrl("examples"), {
 			cache: "no-store",
@@ -146,7 +149,10 @@ export async function getDiscoveryExamples(): Promise<Array<DiscoveryExample>> {
 		});
 		if (!res.ok) return [];
 		const json = (await res.json()) as { examples?: Array<DiscoveryExample> };
-		return Array.isArray(json.examples) ? json.examples : [];
+		if (!Array.isArray(json.examples)) return [];
+		return json.examples.filter((example) => {
+			return example.lang.toLowerCase() === lang.toLowerCase();
+		});
 	} catch {
 		return [];
 	}

@@ -45,7 +45,7 @@ export default async function DiscoveryPage(
 	/* The API needs 2–500 characters or a date bound; otherwise just the start page is shown */
 	const hasSearch = isDiscoverySearch(query);
 	const [examples, facets] = await Promise.all([
-		getDiscoveryExamples(),
+		getDiscoveryExamples(getIntlLanguage(locale)),
 		getDiscoveryFacets(getIntlLanguage(locale)),
 	]);
 	/* A new key remounts the form and the results, so they follow back/forward navigation */

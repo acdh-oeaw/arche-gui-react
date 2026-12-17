@@ -491,13 +491,6 @@
 	font-size: 1.5rem;
 }
 
-.discovery-samples-heading p {
-	margin: 0.25rem 0 0;
-	padding: 0;
-	background-color: transparent;
-	font-size: 1rem;
-}
-
 .discovery-sample-groups {
 	display: grid;
 	grid-template-columns: 1fr;
@@ -538,21 +531,10 @@
 	line-height: inherit;
 }
 
-.discovery-sample-group h3 {
-	display: flex;
-	gap: 0.5rem;
-	justify-content: space-between;
-	align-items: baseline;
-	margin: 0 0 0.75rem;
-	color: var(--arche-acc-font-color-second);
-	font-weight: 700;
-	font-size: 1rem;
-}
-
-.discovery-sample-group h3 span {
-	margin: 0;
-	color: rgb(107 114 128);
-	font-size: 0.875rem;
+/* Only the group of the page language is shown, so it spans the whole row of the grid */
+.discovery-sample-group {
+	grid-column: 1 / -1;
+	width: 100%;
 }
 
 /* The global `details` and `summary` rules of arche.css are meant for the static page accordions */
