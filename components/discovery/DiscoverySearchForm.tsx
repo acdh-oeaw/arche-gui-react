@@ -37,16 +37,6 @@ interface DiscoverySearchFormProps {
 	hasSearch: boolean;
 }
 
-/* "English", "Deutsch": every example group is named in its own language */
-function getLanguageName(lang: string): string {
-	try {
-		const name = new Intl.DisplayNames([lang], { type: "language" }).of(lang) ?? lang;
-		return name.charAt(0).toLocaleUpperCase(lang) + name.slice(1);
-	} catch {
-		return lang;
-	}
-}
-
 export function DiscoverySearchForm(props: Readonly<DiscoverySearchFormProps>): ReactNode {
 	const { initialQuery, examples, facets, hasSearch } = props;
 
@@ -148,10 +138,6 @@ export function DiscoverySearchForm(props: Readonly<DiscoverySearchFormProps>): 
 	const sampleGroups = [...exampleGroups].map(([lang, items]) => {
 		return (
 			<div key={lang} className="discovery-sample-group" lang={lang}>
-				<h3>
-					{getLanguageName(lang)}
-					<span>{t("examples.count", { count: items.length })}</span>
-				</h3>
 				<div className="discovery-chips">
 					{items.map((example) => {
 						return (
@@ -314,8 +300,11 @@ export function DiscoverySearchForm(props: Readonly<DiscoverySearchFormProps>): 
 							<summary className="discovery-samples-summary">
 								<div className="discovery-samples-heading">
 									<span className="discovery-eyebrow">{t("examples.eyebrow")}</span>
-									<h2 id="sample-searches-title">{t("examples.title")}</h2>
-									<p>{t("examples.description")}</p>
+									<h2 id="sample-searches-title">
+										{t("examples.title")}
+										{" – "}
+										{t("examples.description")}
+									</h2>
 								</div>
 								<span aria-hidden="true" className="discovery-samples-chevron">
 									{"▾"}

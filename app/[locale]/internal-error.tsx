@@ -47,6 +47,28 @@ export default function InternalError(props: Readonly<InternalErrorProps>): Reac
 					<p className="text-balance text-text-weak">{t("apology")}</p>
 				</div>
 
+				{/*
+				 * In production next.js hides the message of a server error and only sends its digest,
+				 * which can be looked up in the server log
+				 */}
+				{/*
+				 * The border is on a wrapper, because the global `details` rules of arche.css remove the
+				 * border of the last one and paint an open summary dark blue
+				 */}
+				{(error.message || error.digest) && (
+					<div className="w-full overflow-hidden rounded-lg border border-stroke-weak text-left">
+						<details className="group">
+							<summary className="cursor-pointer px-6 py-4 font-strong text-text-strong group-open:text-white">
+								{t("details")}
+							</summary>
+							<pre className="border-t border-stroke-weak px-6 py-4 text-small wrap-break-word whitespace-pre-wrap text-text-weak">
+								{error.message}
+								{error.digest ? `\nDigest: ${error.digest}` : ""}
+							</pre>
+						</details>
+					</div>
+				)}
+
 				<div className="flex w-full flex-col items-center justify-between gap-6 border-t border-stroke-weak pt-8 sm:flex-row">
 					<Image
 						alt="Austrian Centre for Digital Humanities and Cultural Heritage"
