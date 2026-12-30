@@ -97,19 +97,25 @@
 	background-color: rgb(237 242 247);
 }
 
-#tei-content {
-	overflow: scroll;
-	width: 100%;
-	height: 90%;
+/* The global `span` rule of arche.css sets its own font and color */
+.xml-viewer span {
+	color: inherit;
+	font: inherit;
 }
 
-.tei-iframe {
-	width: 100%;
-	height: 100%;
+.xml-viewer .xml-punctuation {
+	color: var(--color-gray-500);
 }
 
-#tei-container {
-	display: block;
-	width: 100%;
-	height: 800px;
+.xml-viewer .xml-tag {
+	color: var(--color-red-700);
+	font-weight: 700;
+}
+
+.xml-viewer .xml-attribute {
+	color: var(--color-amber-800);
+}
+
+.xml-viewer .xml-value {
+	color: var(--color-blue-700);
 }
