@@ -82,10 +82,11 @@ export function BasicView(props: Readonly<BasicViewProps>): ReactNode {
 							{metadata.isPDF() && (
 								<PdfBlock url={`${env.NEXT_PUBLIC_ARCHE_CORE_API}/${metadata.getId()}`} />
 							)}
-							{/* <IIIFBlock url={`${env.NEXT_PUBLIC_IIIF_URL}/?id=${env.NEXT_PUBLIC_ARCHE_CORE_API}/${metadata.getId()}&mode=image`} /> */}
 
 							{metadata.isIIIF() && (
-								<IIIFBlock url="https://arche-iiifmanifest.acdh.oeaw.ac.at/?id=https://arche.acdh.oeaw.ac.at/api/7967&mode=image" />
+								<IIIFBlock
+									url={`${env.NEXT_PUBLIC_IIIF_URL}/?id=${env.NEXT_PUBLIC_ARCHE_CORE_API}/${metadata.getId()}&mode=image`}
+								/>
 							)}
 
 							{metadata.isAudio() && (

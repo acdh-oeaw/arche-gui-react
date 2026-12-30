@@ -36,7 +36,8 @@ export function IIIFBlock({ url }: Readonly<IIIFBlockProps>) {
 					navigatorPosition: "BOTTOM_LEFT",
 					showSequenceControl: false,
 					showRotationControl: true,
-					tileSources: [{ type: "image", url, buildPyramid: false } as unknown as string],
+					/* The url answers with an IIIF `info.json`, from which the tile source is detected */
+					tileSources: [url],
 					animationTime: 0.5,
 					blendTime: 0.1,
 					constrainDuringPan: true,
@@ -114,19 +115,20 @@ export function IIIFBlock({ url }: Readonly<IIIFBlockProps>) {
 				</div>
 			)}
 
-			{loading && !error && (
-				<p className="py-8 text-center text-sm text-gray-500">{"Loading image viewer…"}</p>
-			)}
 			{error && <p className="py-8 text-center text-sm text-red-600">{error}</p>}
 
-			<div
-				ref={containerRef}
-				className={
-					!loading && !error
-						? "h-125 w-full rounded-b-md border border-gray-200"
-						: "h-0 w-full overflow-hidden"
-				}
-			/>
+			{/*
+			 * The container needs its full height while the image is loading, because OpenSeadragon fits
+			 * the image to the size it finds when it opens
+			 */}
+			<div className={error ? "hidden" : "relative"}>
+				<div ref={containerRef} className="h-125 w-full rounded-b-md border border-gray-200" />
+				{loading && (
+					<p className="absolute inset-x-0 top-0 py-8 text-center text-sm text-gray-500">
+						{"Loading image viewer…"}
+					</p>
+				)}
+			</div>
 		</div>
 	);
 }
